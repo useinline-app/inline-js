@@ -25,16 +25,18 @@ Behind a proxy that changes the `Host` header, add your public address: `origin:
 ## Next.js
 
 ```js
-// middleware.js
+// proxy.js. Before Next.js 16: middleware.js, with a function called middleware
 import { NextResponse } from 'next/server'
 import { createGuard } from '@useinline/guard'
 
 const guard = createGuard({ room: 'YOUR_ID', secret: process.env.INLINE_SECRET, match: ['/checkout/*'] })
 
-export async function middleware(request) {
+export async function proxy(request) {
   return (await guard(request)) ?? NextResponse.next()
 }
 ```
+
+On your own server, behind a proxy, add your public address: `origin: 'https://shop.example.com'`. Vercel doesn't need it.
 
 ## Cloudflare Workers
 
@@ -60,6 +62,6 @@ export default {
 | `except` | Paths to leave alone, such as `/health` or `/assets/*` |
 | `bypass` | `(request) => boolean`. Return true to let a request through, for your own monitoring |
 | `whenDown` | When the waiting room can't be reached: `'open'` lets new visitors through (the standard), `'closed'` holds them |
-| `origin` | `nodeGuard` only: your public address |
+| `origin` | Your public address, for when a proxy in front of your server changes the one it sees |
 
 More in the [guide](https://useinline.app/docs/snippets).

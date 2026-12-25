@@ -11,6 +11,8 @@ export interface Options {
   bypass?: (request: Request) => boolean
   /** When the waiting room can't be reached: let new visitors through ('open', the standard) or hold them ('closed') */
   whenDown?: 'open' | 'closed'
+  /** Your public address, such as 'https://shop.example.com'. Needed when a proxy in front of your server changes the address it sees, as with Next.js on your own server */
+  origin?: string
   /** Where waiting rooms are */
   queue?: string
 }
@@ -18,5 +20,5 @@ export interface Options {
 /** Checks one request. Answers with a Response to send instead of your page, or null to go on. */
 export function createGuard(options: Options): (request: Request) => Promise<Response | null>
 
-/** For Express, Connect and plain Node servers. `origin` is your public address, needed when a proxy changes the Host header. */
-export function nodeGuard(options: Options & { origin?: string }): (req: any, res: any, next: (error?: unknown) => void) => void
+/** For Express, Connect and plain Node servers. */
+export function nodeGuard(options: Options): (req: any, res: any, next: (error?: unknown) => void) => void

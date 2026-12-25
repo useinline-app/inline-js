@@ -21,6 +21,8 @@ export function createGuard(options) {
   const { room, secret, match = ['/*'], except = [], bypass, whenDown = 'open' } = options
   if (!/^[a-z0-9]{12}$/.test(room ?? '')) throw new Error('Inline: room is missing or wrong')
   if (!secret) throw new Error('Inline: secret is missing')
+  // origin: your public address, for when request.url holds an internal one.
+  const { origin } = options
   const queue = (options.queue ?? QUEUE).replace(/\/$/, '')
   const cookie = `inl_${room}`
   const on = match.map(pattern)
@@ -60,14 +62,16 @@ export function createGuard(options) {
       const fresh = pass && pass.h > now
       url.searchParams.delete('inline_pass')
       if (fresh || held) {
-        const headers = new Headers({ Location: url.pathname.replace(/^\/{2,}/, '/') + url.search, 'Cache-Control': 'no-store' })
+        const clean = url.pathname.replace(/^\/{2,}/, '/') + url.search
+        // Next.js only takes whole addresses here, and makes them relative itself.
+        const headers = new Headers({ Location: 'nextUrl' in request ? new URL(clean, origin ?? url).href : clean, 'Cache-Control': 'no-store' })
         if (fresh) headers.append('Set-Cookie', `${cookie}=${handed}; Path=/; Max-Age=${Math.floor(pass.exp - now)}; HttpOnly; Secure; SameSite=Lax`)
         return new Response(null, { status: 303, headers })
       }
     }
     if (held || !(await mustWait())) return null
 
-    const line = `${queue}/r/${room}?return=${encodeURIComponent(url.href)}`
+    const line = `${queue}/r/${room}?return=${encodeURIComponent(origin ? new URL(url.pathname.replace(/^\/{2,}/, '/') + url.search, origin).href : url.href)}`
     const mode = request.headers.get('Sec-Fetch-Mode')
     // A script or an app can't show the waiting room, so it is told where it is.
     if (app !== null || (mode && mode !== 'navigate') || wantsData(request.headers.get('Accept'))) return Response.json({ error: { code: 'queue', message: 'Wait in line first', url: line } }, { status: 429, headers: { 'Cache-Control': 'no-store' } })
@@ -76,7 +80,8 @@ export function createGuard(options) {
 }
 
 /** For Express, Connect and plain Node servers. `origin` is your public address, such as https://shop.example.com. Needed when a proxy changes the Host header. */
-export function nodeGuard({ origin, ...options }) {
+export function nodeGuard(options) {
+  const { origin } = options
   const guard = createGuard(options)
   return (req, res, next) => {
     const headers = new Headers()
