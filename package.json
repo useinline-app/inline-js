@@ -1,0 +1,38 @@
+{
+  "name": "@useinline/guard",
+  "version": "0.1.0",
+  "description": "Keep an Inline waiting room in front of your pages and APIs. For Cloudflare Workers, Next.js, Node, Deno and Bun.",
+  "keywords": [
+    "waiting room",
+    "queue",
+    "middleware",
+    "express",
+    "nextjs",
+    "cloudflare-workers"
+  ],
+  "homepage": "https://useinline.app/docs/snippets",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/useinline-app/inline-js.git"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "types": "./index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
