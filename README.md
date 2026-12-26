@@ -45,12 +45,16 @@ import { createGuard } from '@useinline/guard'
 
 let guard
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     guard ??= createGuard({ room: 'YOUR_ID', secret: env.INLINE_SECRET, match: ['/checkout/*'] })
-    return (await guard(request)) ?? fetch(request)
+    return (await guard(request)) ?? guard.timed(request, () => fetch(request), ctx)
   },
 }
 ```
+
+## How fast your site answers
+
+With advanced usage, people are also let in at a pace that follows how fast your pages are for real visitors. `nodeGuard` tells your waiting room by itself, every few seconds. With `createGuard`, answer with `guard.timed(request, respond, ctx)`, as in the Worker above. It counts protected pages only, and sends nothing about your visitors. A Next.js proxy can't see how fast your pages are. Add our [tag](https://useinline.app/docs/snippets) with `data-only="timings"` there.
 
 ## Options
 
