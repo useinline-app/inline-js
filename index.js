@@ -13,11 +13,14 @@ const FRESH = 5000
 const PATIENCE = 1500
 /** With a Shield, how long the room's state is reused for people who were let in, in ms. */
 const CALM = 60_000
+/** and how long the page for who opens too many is reused, in ms. */
+const KEEP = 300_000
 /** With a Shield: how many times the pages of one visitor a network can open, and how much data a page can ask for. */
 const NETWORK = 10
 const DATA = 20
 /** How long timings are added up before the room hears them, in ms. */
 const TELL_AFTER = 5000
+const SLOW_DOWN = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>You opened a lot of pages</title><style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;display:grid;place-content:center;min-height:90vh;margin:0;padding:24px;text-align:center}</style><h1>You opened a lot of pages</h1><p>Wait a minute, and then load this page again.</p></html>'
 
 /**
  * Checks one request. Answers with a Response to send instead of your page, or null to go on.
@@ -85,6 +88,23 @@ export function createGuard(options) {
 
   let minute = { at: 0, seen: new Map() }
   let stopped = 0
+  let limitPage = { until: 0, html: SLOW_DOWN }
+  /** What someone who opened too many pages sees. It has the look and the texts of the Shield, and a plain one takes its place when Inline can't be reached. */
+  async function slowDown(isPage) {
+    const headers = { 'Cache-Control': 'no-store', 'Retry-After': '60' }
+    if (!isPage) return Response.json({ error: { code: 'too_many', message: 'Too many requests. Try again in a minute' } }, { status: 429, headers })
+    if (Date.now() > limitPage.until) {
+      // Others get the one from before meanwhile.
+      limitPage = { ...limitPage, until: Date.now() + CALM }
+      try {
+        const response = await fetch(`${queue}/r/${room}/limit`, { signal: AbortSignal.timeout(PATIENCE) })
+        if (response.ok) limitPage = { until: Date.now() + KEEP, html: await response.text() }
+      } catch (e) {
+        console.error(`Inline: can't get the page of the Shield ${room}`, e)
+      }
+    }
+    return new Response(limitPage.html, { status: 429, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } })
+  }
   async function isOver(key, most) {
     const limiter = limiters?.[`LIMIT_${most}`]
     if (limiter) return !(await limiter.limit({ key: `${room}:${key}` })).success
@@ -284,13 +304,6 @@ function kindOf({ method, url, headers }) {
   const mode = headers.get('Sec-Fetch-Mode')
   if (mode) return mode === 'navigate' ? 'page' : 'data'
   return /html|\*\/\*/i.test(headers.get('Accept') ?? '*/*') ? 'page' : 'data'
-}
-
-function slowDown(isPage) {
-  const headers = { 'Cache-Control': 'no-store', 'Retry-After': '60' }
-  if (!isPage) return Response.json({ error: { code: 'too_many', message: 'Too many requests. Try again in a minute' } }, { status: 429, headers })
-  const html = '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>You opened a lot of pages</title><style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;display:grid;place-content:center;min-height:90vh;margin:0;padding:24px;text-align:center}</style><h1>You opened a lot of pages</h1><p>Wait a minute, and then load this page again.</p></html>'
-  return new Response(html, { status: 429, headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } })
 }
 
 /** The pass if it is genuine, for this room and not over, otherwise null. While a Shield is off, it hands out short ones of another kind. */
