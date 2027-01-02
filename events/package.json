@@ -1,0 +1,39 @@
+{
+  "name": "@useinline/events",
+  "version": "0.1.0",
+  "description": "Send orders, sign-ups and anything else that happens on your server to one log at Inline. For Next.js, Node, Cloudflare Workers, Deno and Bun.",
+  "keywords": [
+    "events",
+    "log",
+    "nextjs",
+    "monitoring",
+    "business events",
+    "inline"
+  ],
+  "homepage": "https://useinline.app/docs/events",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/useinline-app/inline-js.git",
+    "directory": "events"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "types": "./index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
